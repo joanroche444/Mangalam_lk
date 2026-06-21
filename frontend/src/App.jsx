@@ -1,61 +1,69 @@
-import React from 'react';
+import { lazy, Suspense } from 'react';
 import { BrowserRouter as Router, Route, Routes } from 'react-router-dom';
+import PrivateRoute from './components/PrivateRoute';
 
-import DashboardLayout from './layouts/DashboardLayout'; // Ensure this is the correct path
-import HomeNew from './pages/dashboard/HomeNew';
-import IncomeForm from './pages/dashboard/IncomeForm';
+const Mangalam = lazy(() => import('./Mangalam'));
+const Register = lazy(() => import('./pages/Register'));
+const Login = lazy(() => import('./pages/UserLogin'));
+const AdminLogin = lazy(() => import('./pages/admin/AdminLogin'));
+const AdminDashboard = lazy(() => import('./pages/admin/AdminDashboard'));
 
-import Mangalam from './Mangalam';
-
-import PlanningDashboard from './pages/PlanningDashboard'
-import WeddingThemes from './pages/WeddingThemes';
-import ThemeDetails from './pages/ThemeDetails';
-import CreateWeddingProject from './pages/CreateWeddingProject';
-import WeddingSchedule from './pages/WeddingSchedule';
-import SeatingChart from './pages/SeatingPage';
-import GuestList from './pages/GuestList';
-
-
-import Register from './pages/Register';
-import Login from './pages/UserLogin';
-import ProfilePage from './pages/ProfilePage';
-import AdminLogin from './pages/admin/AdminLogin';
-import AdminDashboard from './pages/admin/AdminDashboard';
-
-
+const HomeNew = lazy(() => import('./pages/dashboard/HomeNew'));
+const Income = lazy(() => import('./pages/dashboard/Income'));
+const Expense = lazy(() => import('./pages/dashboard/Expense'));
+const IncomeForm = lazy(() => import('./pages/dashboard/IncomeForm'));
+const PlanningDashboard = lazy(() => import('./pages/PlanningDashboard'));
+const Guests = lazy(() => import('./pages/Guests'));
+const Schedule = lazy(() => import('./pages/Schedule'));
+const WeddingThemes = lazy(() => import('./pages/WeddingThemes'));
+const ThemeDetails = lazy(() => import('./pages/ThemeDetails'));
+const CreateWeddingProject = lazy(() => import('./pages/CreateWeddingProject'));
+const SeatingPage = lazy(() => import('./pages/SeatingPage'));
+const ProfilePage = lazy(() => import('./pages/ProfilePage'));
+const VendorDirectory = lazy(() => import('./pages/VendorDirectory'));
+const VendorDashboard = lazy(() => import('./pages/vendor/VendorDashboard'));
+const VendorProfile = lazy(() => import('./pages/vendor/VendorProfile'));
 
 function App() {
   return (
     <Router>
-      <Routes>
+      <Suspense fallback={
+          <div className="flex items-center justify-center min-h-screen bg-[#f9efe7]">
+            <div className="flex flex-col items-center gap-3">
+              <div className="w-10 h-10 rounded-full border-4 border-[#e0c9c3] border-t-[#b06a5d] animate-spin" />
+              <p className="text-sm text-[#b06a5d] font-medium">Loading…</p>
+            </div>
+          </div>
+        }>
+        <Routes>
+          {/* Public */}
+          <Route path="/" element={<Mangalam />} />
+          <Route path="/signup" element={<Register />} />
+          <Route path="/login" element={<Login />} />
+          <Route path="/admin-login" element={<AdminLogin />} />
+          <Route path="/admin-dashboard" element={<AdminDashboard />} />
 
-        {/* The root path renders the DashboardLayout with the Home component inside it */}
-        <Route path="/" element={<Mangalam />} />
+          {/* Protected */}
+          <Route path="/dashboard" element={<PrivateRoute><HomeNew /></PrivateRoute>} />
+          <Route path="/planning" element={<PrivateRoute><PlanningDashboard /></PrivateRoute>} />
+          <Route path="/guests" element={<PrivateRoute><Guests /></PrivateRoute>} />
+          <Route path="/schedule" element={<PrivateRoute><Schedule /></PrivateRoute>} />
+          <Route path="/seating" element={<PrivateRoute><SeatingPage /></PrivateRoute>} />
+          <Route path="/income" element={<PrivateRoute><Income /></PrivateRoute>} />
+          <Route path="/expense" element={<PrivateRoute><Expense /></PrivateRoute>} />
+          <Route path="/themes" element={<PrivateRoute><WeddingThemes /></PrivateRoute>} />
+          <Route path="/themes/:id" element={<PrivateRoute><ThemeDetails /></PrivateRoute>} />
+          <Route path="/create-wedding-project" element={<PrivateRoute><CreateWeddingProject /></PrivateRoute>} />
+          <Route path="/profile" element={<PrivateRoute><ProfilePage /></PrivateRoute>} />
+          <Route path="/IncomeForm" element={<PrivateRoute><IncomeForm /></PrivateRoute>} />
+          <Route path="/vendors" element={<PrivateRoute><VendorDirectory /></PrivateRoute>} />
 
-        <Route path="/dashboard" element={<PlanningDashboard />} />
-        <Route path="/themes" element={<WeddingThemes />} />
-        <Route path="/themes/:id" element={<ThemeDetails />} />
-        <Route path="/create-wedding-project" element={<CreateWeddingProject />} />
-        <Route path="/create-schedule/:projectId" element={<WeddingSchedule />} />
-        <Route path="/seating" element={<SeatingChart/>} />
-        <Route path="/guest-list/:projectId" element={<GuestList />} />
-
-    
-          <Route path="/dashboard" element={<HomeNew/>} />
-          <Route path="/IncomeForm" element={<IncomeForm/>} />
-  
-        <Route path="/signup" element={<Register />} />
-        <Route path="/login" element={<Login />} />
-        <Route path="/profile" element={<ProfilePage />} />
-
-        {/* Admin */}
-
-        <Route path="/admin-login" element={<AdminLogin />} />
-        <Route path="/admin-dashboard" element={<AdminDashboard />} />
-        {/* Add more routes as needed */}
-
-
-      </Routes>
+          {/* Vendor portal */}
+          <Route path="/vendor-dashboard" element={<PrivateRoute><VendorDashboard /></PrivateRoute>} />
+          <Route path="/vendor/profile" element={<PrivateRoute><VendorProfile /></PrivateRoute>} />
+          <Route path="/vendor/services" element={<PrivateRoute><VendorProfile /></PrivateRoute>} />
+        </Routes>
+      </Suspense>
     </Router>
   );
 }

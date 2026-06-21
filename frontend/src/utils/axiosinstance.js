@@ -6,14 +6,15 @@ const axiosInstance = axios.create({
     timeout: 10000,
     headers:{
         "Content-Type": "application/json",
-        Accept: "applications/json",
+        Accept: "application/json",
     },
 });
 
 //Request Interceptor
 axiosInstance.interceptors.request.use(
     (config) => {
-        const accessToken = localStorage.getItem("token");
+        const user = JSON.parse(localStorage.getItem("user"));
+        const accessToken = user?.token;
         if(accessToken){
             config.headers.Authorization = `Bearer ${accessToken}`;
         }

@@ -1,0 +1,169 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  couple
+  vendor
+  admin
+}
+
+enum GuestCategory {
+  Family
+  VIP
+  Friends
+  Other
+}
+
+enum CoupleStatus {
+  planning
+  completed
+  cancelled
+}
+
+model User {
+  id             String    @id @default(cuid())
+  firstName      String
+  lastName       String
+  email          String    @unique
+  phone          String?
+  weddingDate    DateTime?
+  password       String
+  role           Role      @default(couple)
+  profilePicture String?
+  isActive       Boolean   @default(true)
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  // Vendor profile fields (only populated when role = vendor)
+  businessName     String?
+  serviceCategory  String?
+  basePrice        Float?
+  description      String?
+  location         String?
+  portfolioImages  String[]
+  isVerified       Boolean  @default(false)
+
+  projects  Project[]
+  expenses  Expense[]
+  incomes   Income[]
+  coupleAs  Couple[]         @relation("CoupleUser")
+  partnerAs Couple[]         @relation("CouplePartner")
+  services  VendorService[]
+}
+
+model Couple {
+  id          String       @id @default(cuid())
+  userId      String
+  partnerId   String?
+  weddingDate DateTime?
+  budget      Float?
+  guestCount  Int?
+  status      CoupleStatus @default(planning)
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+
+  user    User  @relation("CoupleUser", fields: [userId], references: [id])
+  partner User? @relation("CouplePartner", fields: [partnerId], references: [id])
+}
+
+model Project {
+  id          String    @id @default(cuid())
+  userId      String
+  name        String
+  date        DateTime?
+  venue       String?
+  city        String?
+  guests      Int?
+  rooms       Int?
+  theme       String?
+  groomName   String?
+  brideName   String?
+  groomsmen   String[]
+  bridesmaids String[]
+  otherCrew   String[]
+  image       String?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  user      User       @relation(fields: [userId], references: [id])
+  guestList Guest[]
+  schedules Schedule[]
+  seating   Seating[]
+}
+
+model Guest {
+  id        String        @id @default(cuid())
+  projectId String
+  name      String
+  category  GuestCategory @default(Other)
+  contact   String?
+  email     String?
+  createdAt DateTime      @default(now())
+
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+}
+
+model Schedule {
+  id        String   @id @default(cuid())
+  projectId String
+  time      String?
+  event     String?
+  duration  String?
+  createdAt DateTime @default(now())
+
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+}
+
+model Seating {
+  id        String   @id @default(cuid())
+  projectId String
+  seatIndex Int
+  guestName String?
+  createdAt DateTime @default(now())
+
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@unique([projectId, seatIndex])
+}
+
+model Expense {
+  id        String   @id @default(cuid())
+  userId    String
+  icon      String?
+  category  String
+  amount    Float
+  date      DateTime @default(now())
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model Income {
+  id        String   @id @default(cuid())
+  userId    String
+  icon      String?
+  source    String
+  amount    Float
+  date      DateTime @default(now())
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model VendorService {
+  id          String   @id @default(cuid())
+  userId      String
+  name        String
+  description String?
+  price       Float
+  category    String
+  createdAt   DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}

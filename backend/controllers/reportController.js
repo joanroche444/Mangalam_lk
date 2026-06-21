@@ -1,86 +1,57 @@
-const User = require('../models/userModel');
-//const Project = require('../models/Project');
-const moment = require('moment-timezone');
+const prisma = require('../prisma/client');
 
-// Get user reports
+const toPublicUser = (user) => {
+  const { password, ...rest } = user;
+  return { ...rest, _id: user.id };
+};
+
 const getUserReports = async (req, res) => {
   try {
     const { startDate, endDate, role, status } = req.query;
-    
-    // Build filter object
-    const filter = {};
-    
+
+    const where = {};
 
     if (startDate && endDate) {
-      filter.createdAt = {
-        $gte: new Date(startDate),
-        $lte: new Date(endDate)
-      };
+      where.createdAt = { gte: new Date(startDate), lte: new Date(endDate) };
     }
-    
 
-    if (role && role !== 'all') {
-      filter.role = role;
-    }
-    
- 
-    if (status && status !== 'all') {
-      filter.isActive = status === 'active';
-    }
-    
-    // Get users with filters
-    const users = await User.find(filter)
-      .select('-password')
-      .sort({ createdAt: -1 });
-    
-    // Get statistics
-    const totalUsers = await User.countDocuments();
-    const activeUsers = await User.countDocuments({ isActive: { $ne: false } });
-    const coupleUsers = await User.countDocuments({ role: 'couple' });
-    const vendorUsers = await User.countDocuments({ role: 'vendor' });
-    const adminUsers = await User.countDocuments({ role: 'admin' });
-    
-    // Get user registration stats by month (last 6 months)
-    const sixMonthsAgo = new Date();
-    sixMonthsAgo.setMonth(sixMonthsAgo.getMonth() - 6);
-    
-    const userGrowth = await User.aggregate([
-      {
-        $match: {
-          createdAt: { $gte: sixMonthsAgo }
-        }
-      },
-      {
-        $group: {
-          _id: { 
-            year: { $year: "$createdAt" },
-            month: { $month: "$createdAt" }
-          },
-          count: { $sum: 1 }
-        }
-      },
-      {
-        $sort: { "_id.year": 1, "_id.month": 1 }
-      }
+    if (role && role !== 'all') where.role = role;
+
+    if (status && status !== 'all') where.isActive = status === 'active';
+
+    const users = await prisma.user.findMany({ where, orderBy: { createdAt: 'desc' } });
+
+    const [totalUsers, activeUsers, coupleUsers, vendorUsers, adminUsers] = await Promise.all([
+      prisma.user.count(),
+      prisma.user.count({ where: { isActive: true } }),
+      prisma.user.count({ where: { role: 'couple' } }),
+      prisma.user.count({ where: { role: 'vendor' } }),
+      prisma.user.count({ where: { role: 'admin' } }),
     ]);
-    
-    // Format for easier frontend consumption
-    const userGrowthFormatted = userGrowth.map(item => ({
-      month: `${item._id.year}-${item._id.month.toString().padStart(2, '0')}`,
-      count: item.count
-    }));
-    
-    // Get latest user registrations (last 7 days)
+
     const sevenDaysAgo = new Date();
     sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7);
-    
-    const recentUsers = await User.countDocuments({
-      createdAt: { $gte: sevenDaysAgo }
+    const recentUsers = await prisma.user.count({ where: { createdAt: { gte: sevenDaysAgo } } });
+
+    const sixMonthsAgo = new Date();
+    sixMonthsAgo.setMonth(sixMonthsAgo.getMonth() - 6);
+
+    const growthRaw = await prisma.user.findMany({
+      where: { createdAt: { gte: sixMonthsAgo } },
+      select: { createdAt: true },
     });
-    
-    // Send response
+
+    const growthMap = {};
+    growthRaw.forEach(({ createdAt }) => {
+      const key = `${createdAt.getFullYear()}-${String(createdAt.getMonth() + 1).padStart(2, '0')}`;
+      growthMap[key] = (growthMap[key] || 0) + 1;
+    });
+    const userGrowthFormatted = Object.entries(growthMap)
+      .map(([month, count]) => ({ month, count }))
+      .sort((a, b) => a.month.localeCompare(b.month));
+
     res.status(200).json({
-      users,
+      users: users.map(toPublicUser),
       stats: {
         total: {
           users: totalUsers,
@@ -88,10 +59,10 @@ const getUserReports = async (req, res) => {
           couples: coupleUsers,
           vendors: vendorUsers,
           admins: adminUsers,
-          recentRegistrations: recentUsers
+          recentRegistrations: recentUsers,
         },
-        growth: userGrowthFormatted
-      }
+        growth: userGrowthFormatted,
+      },
     });
   } catch (error) {
     console.error('Get user reports error:', error);
@@ -99,77 +70,43 @@ const getUserReports = async (req, res) => {
   }
 };
 
-// Get projects report
 const getProjectsReport = async (req, res) => {
   try {
     const { startDate, endDate, status } = req.query;
-    
-    // Build filter object
-    const filter = {};
-    
-    // Add date range filter if provided
+
+    const where = {};
+
     if (startDate && endDate) {
-      filter.createdAt = {
-        $gte: new Date(startDate),
-        $lte: new Date(endDate)
-      };
+      where.createdAt = { gte: new Date(startDate), lte: new Date(endDate) };
     }
-    
-    // Add status filter if not 'all'
-    if (status && status !== 'all') {
-      filter.status = status;
-    }
-    
-    // Get projects with filters
-    const projects = await Project.find(filter)
-      .sort({ createdAt: -1 });
-    
-    // Get project statistics
-    const totalProjects = await Project.countDocuments();
-    const activeProjects = await Project.countDocuments({ status: 'active' });
-    const completedProjects = await Project.countDocuments({ status: 'completed' });
-    
-    // Get project creation stats by month (last 6 months)
+
+    const projects = await prisma.project.findMany({ where, orderBy: { createdAt: 'desc' } });
+
+    const totalProjects = await prisma.project.count();
+
     const sixMonthsAgo = new Date();
     sixMonthsAgo.setMonth(sixMonthsAgo.getMonth() - 6);
-    
-    const projectGrowth = await Project.aggregate([
-      {
-        $match: {
-          createdAt: { $gte: sixMonthsAgo }
-        }
-      },
-      {
-        $group: {
-          _id: { 
-            year: { $year: "$createdAt" },
-            month: { $month: "$createdAt" }
-          },
-          count: { $sum: 1 }
-        }
-      },
-      {
-        $sort: { "_id.year": 1, "_id.month": 1 }
-      }
-    ]);
-    
-    // Format for easier frontend consumption
-    const projectGrowthFormatted = projectGrowth.map(item => ({
-      month: `${item._id.year}-${item._id.month.toString().padStart(2, '0')}`,
-      count: item.count
-    }));
-    
-    // Send response
+
+    const growthRaw = await prisma.project.findMany({
+      where: { createdAt: { gte: sixMonthsAgo } },
+      select: { createdAt: true },
+    });
+
+    const growthMap = {};
+    growthRaw.forEach(({ createdAt }) => {
+      const key = `${createdAt.getFullYear()}-${String(createdAt.getMonth() + 1).padStart(2, '0')}`;
+      growthMap[key] = (growthMap[key] || 0) + 1;
+    });
+    const projectGrowthFormatted = Object.entries(growthMap)
+      .map(([month, count]) => ({ month, count }))
+      .sort((a, b) => a.month.localeCompare(b.month));
+
     res.status(200).json({
-      projects,
+      projects: projects.map((p) => ({ ...p, _id: p.id })),
       stats: {
-        total: {
-          projects: totalProjects,
-          active: activeProjects,
-          completed: completedProjects
-        },
-        growth: projectGrowthFormatted
-      }
+        total: { projects: totalProjects },
+        growth: projectGrowthFormatted,
+      },
     });
   } catch (error) {
     console.error('Get projects report error:', error);
@@ -177,7 +114,4 @@ const getProjectsReport = async (req, res) => {
   }
 };
 
-module.exports = {
-  getUserReports,
-  getProjectsReport
-};
+module.exports = { getUserReports, getProjectsReport };

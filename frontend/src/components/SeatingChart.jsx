@@ -2,11 +2,11 @@ import React, { useEffect, useState, useRef } from "react";
 import { useParams } from "react-router-dom";
 import * as htmlToImage from "html-to-image";
 import { jsPDF } from "jspdf";
-import Navbar from "./Navbar";
-import Footer from "./Footer";
+import axiosInstance from "../utils/axiosinstance";
 
-const SeatingChart = () => {
-  const { projectId } = useParams();
+const SeatingChart = ({ projectId: propProjectId }) => {
+  const params = useParams();
+  const projectId = propProjectId || params.projectId;
   const [guests, setGuests] = useState([]);
   const [newGuest, setNewGuest] = useState("");
   const [seats, setSeats] = useState(Array(50).fill(null));
@@ -21,8 +21,7 @@ const SeatingChart = () => {
 
   const fetchGuests = async () => {
     try {
-      const res = await fetch(`http://localhost:5000/api/guests/${projectId}`);
-      const data = await res.json();
+      const { data } = await axiosInstance.get(`/api/guests/${projectId}`);
       setGuests(data);
     } catch (err) {
       console.error("Error fetching guests:", err);
@@ -31,8 +30,7 @@ const SeatingChart = () => {
 
   const fetchSeating = async () => {
     try {
-      const res = await fetch(`http://localhost:5000/api/seating/${projectId}`);
-      const data = await res.json();
+      const { data } = await axiosInstance.get(`/api/seating/${projectId}`);
       const updated = Array(50).fill(null);
       data.forEach((s) => {
         updated[s.seatIndex] = s.guestName;
@@ -45,11 +43,7 @@ const SeatingChart = () => {
 
   const assignSeat = async (index, guest) => {
     try {
-      await fetch("http://localhost:5000/api/seating", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ projectId, seatIndex: index, guestName: guest }),
-      });
+      await axiosInstance.post("/api/seating", { projectId, seatIndex: index, guestName: guest });
     } catch (err) {
       console.error("Error assigning seat:", err);
     }
@@ -116,115 +110,114 @@ const SeatingChart = () => {
     }
   };
 
-  const tables = Array.from({ length: 12 }, (_, i) =>
-    seats.slice(i * 3, i * 3 + 7)
+  const SEATS_PER_TABLE = 5;
+  const TABLE_COUNT = Math.ceil(seats.length / SEATS_PER_TABLE);
+  const tables = Array.from({ length: TABLE_COUNT }, (_, i) =>
+    seats.slice(i * SEATS_PER_TABLE, (i + 1) * SEATS_PER_TABLE)
   );
 
   return (
-    <div
-      className="min-h-screen"
-      style={{ background: "linear-gradient(to bottom right, #fce7f3, #ede9fe)" }}
-    >
-      <Navbar />
-      <div className="p-6">
-        <h1 className="text-3xl font-semibold text-[#8d5347] text-center mb-6">
-          Seating Arrangements
-        </h1>
-
-        <div className="flex flex-col lg:flex-row gap-8">
-          {/* Guest List */}
-          <div className="bg-white p-4 rounded-lg shadow-md w-full lg:w-1/4">
-            <h3 className="text-lg font-semibold mb-2 text-[#8d5347] text-center">
-              Guest List
-            </h3>
-            <div className="mb-4">
-              <input
-                type="text"
-                placeholder="Enter guest name"
-                className="w-full p-2 border rounded mb-2"
-                value={newGuest}
-                onChange={(e) => setNewGuest(e.target.value)}
-              />
-              <button
-                onClick={handleAddGuest}
-                className="w-full bg-[#8d5347] text-white py-1 rounded hover:bg-[#7b463b]"
-              >
-                Add Guest
-              </button>
-            </div>
-            <ul>
-              {guests.length > 0 ? (
-                guests.map((guest, index) => (
-                  <li
-                    key={index}
-                    draggable
-                    onDragStart={(e) => handleDragStart(e, guest)}
-                    className="p-2 mb-2 bg-gray-100 hover:bg-gray-200 rounded cursor-pointer text-center"
-                  >
-                    <p className="font-semibold">{guest.name}</p>
-                    <p className="text-sm text-gray-500">{guest.category}</p>
-                  </li>
-                ))
-              ) : (
-                <li className="text-gray-500 text-center">No guests</li>
-              )}
-            </ul>
-          </div>
-
-          {/* Seating Layout */}
-          <div
-            className="w-full lg:w-3/4 bg-white p-6 rounded-xl shadow-md"
-            ref={pdfRef}
+    <div className="flex flex-col lg:flex-row gap-4">
+      {/* Guest List Panel */}
+      <div className="w-full lg:w-64 shrink-0 space-y-3">
+        <div className="bg-white rounded-2xl p-5 border border-gray-100 shadow-sm">
+          <p className="text-xs font-semibold text-gray-400 uppercase tracking-widest mb-3">Add Guest</p>
+          <input
+            type="text"
+            placeholder="Guest name"
+            className="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#b06a5d]/30 focus:border-[#b06a5d] transition-all mb-2"
+            value={newGuest}
+            onChange={(e) => setNewGuest(e.target.value)}
+            onKeyDown={(e) => e.key === "Enter" && handleAddGuest()}
+          />
+          <button
+            onClick={handleAddGuest}
+            className="w-full bg-[#b06a5d] text-white py-2 rounded-xl text-sm font-medium hover:bg-[#8d5347] transition-colors"
           >
-            <h2 className="text-xl font-bold text-[#8d5347] text-center mb-4">
-              Table Layout
-            </h2>
-            <div className="grid grid-cols-2 md:grid-cols-3 gap-6">
-              {tables.map((tableSeats, tableIndex) => (
-                <div
-                  key={tableIndex}
-                  className="bg-gray-100 rounded-lg p-4 flex flex-col items-center shadow-sm"
-                >
-                  <h4 className="font-semibold text-[#8d5347] mb-3">
-                    Table {tableIndex + 1}
-                  </h4>
-                  <div className="flex flex-wrap justify-center gap-3">
-                    {tableSeats.map((seat, seatOffset) => {
-                      const seatIndex = tableIndex * 7 + seatOffset;
-                      return (
-                        <div
-                          key={seatIndex}
-                          onDrop={(e) => handleDrop(e, seatIndex)}
-                          onDragOver={handleDragOver}
-                          className="w-16 h-16 flex items-center justify-center border rounded-full bg-white hover:bg-gray-200 transition-colors text-sm text-center"
-                        >
-                          {seat || `Seat ${seatIndex + 1}`}
-                        </div>
-                      );
-                    })}
-                  </div>
-                </div>
-              ))}
-            </div>
+            Add Guest
+          </button>
+        </div>
 
-            <div className="text-center mt-6">
-              <button
-                onClick={downloadAsImage}
-                className="bg-[#8d5347] text-white px-4 py-2 rounded hover:bg-[#7b463b] transition mr-4"
-              >
-                Download Seating Chart as Image
-              </button>
-              <button
-                onClick={downloadAsPDF}
-                className="bg-[#8d5347] text-white px-4 py-2 rounded hover:bg-[#7b463b] transition"
-              >
-                Download Seating Chart as PDF
-              </button>
-            </div>
-          </div>
+        <div className="bg-white rounded-2xl p-5 border border-gray-100 shadow-sm">
+          <p className="text-xs font-semibold text-gray-400 uppercase tracking-widest mb-3">
+            Drag to assign ({guests.length})
+          </p>
+          {guests.length === 0 ? (
+            <p className="text-sm text-gray-400 text-center py-4">No guests yet</p>
+          ) : (
+            <ul className="space-y-1.5 max-h-80 overflow-y-auto pr-1">
+              {guests.map((guest, index) => (
+                <li
+                  key={index}
+                  draggable
+                  onDragStart={(e) => handleDragStart(e, guest)}
+                  className="flex items-center gap-2.5 px-3 py-2 rounded-xl bg-[#f9efe7] hover:bg-[#f0d9d3] cursor-grab active:cursor-grabbing transition-colors"
+                >
+                  <div className="w-7 h-7 rounded-lg bg-[#b06a5d] text-white flex items-center justify-center text-xs font-semibold shrink-0">
+                    {guest.name.charAt(0).toUpperCase()}
+                  </div>
+                  <div className="min-w-0">
+                    <p className="text-sm font-medium text-gray-700 truncate">{guest.name}</p>
+                    {guest.category && <p className="text-xs text-gray-400">{guest.category}</p>}
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+
+        {/* Export buttons */}
+        <div className="flex flex-col gap-2">
+          <button
+            onClick={downloadAsImage}
+            className="w-full flex items-center justify-center gap-1.5 px-3 py-2 text-sm text-[#b06a5d] border border-[#b06a5d] rounded-xl hover:bg-[#f0d9d3] transition-colors"
+          >
+            Save as Image
+          </button>
+          <button
+            onClick={downloadAsPDF}
+            className="w-full flex items-center justify-center gap-1.5 px-3 py-2 text-sm text-[#b06a5d] border border-[#b06a5d] rounded-xl hover:bg-[#f0d9d3] transition-colors"
+          >
+            Export PDF
+          </button>
         </div>
       </div>
-      <Footer />
+
+      {/* Table Layout */}
+      <div className="flex-1 bg-white rounded-2xl p-6 border border-gray-100 shadow-sm" ref={pdfRef}>
+        <p className="text-xs font-semibold text-gray-400 uppercase tracking-widest mb-4">Table Layout</p>
+        <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
+          {tables.map((tableSeats, tableIndex) => (
+            <div
+              key={tableIndex}
+              className="bg-[#f9efe7] rounded-2xl p-4 flex flex-col items-center border border-[#e0c9c3]"
+            >
+              <p className="text-xs font-semibold text-[#b06a5d] mb-3 uppercase tracking-wide">
+                Table {tableIndex + 1}
+              </p>
+              <div className="flex flex-wrap justify-center gap-2">
+                {tableSeats.map((seat, seatOffset) => {
+                  const seatIndex = tableIndex * SEATS_PER_TABLE + seatOffset;
+                  return (
+                    <div
+                      key={seatIndex}
+                      onDrop={(e) => handleDrop(e, seatIndex)}
+                      onDragOver={handleDragOver}
+                      className={`w-14 h-14 flex items-center justify-center rounded-full border-2 text-xs text-center transition-all leading-tight p-1 ${
+                        seat
+                          ? "border-[#b06a5d] bg-[#b06a5d] text-white font-medium shadow-sm"
+                          : "border-[#e0c9c3] bg-white text-gray-400 hover:border-[#b06a5d] hover:bg-[#f0d9d3] hover:text-[#b06a5d]"
+                      }`}
+                    >
+                      {seat || `${seatIndex + 1}`}
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
     </div>
   );
 };

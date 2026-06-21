@@ -1,11 +1,22 @@
 const express = require('express');
 const router = express.Router();
-const {getVendors,addVendor} = require('../controllers/vendorController');
+const { protect, isVendor } = require('../middleware/authMiddleware');
+const {
+  getAllVendors,
+  getMyProfile,
+  updateVendorProfile,
+  getVendorById,
+  addService,
+  deleteService,
+} = require('../controllers/vendorController');
 
-// GET all vendors
-router.get('/', getVendors);
+// /me and /services must come before /:id to avoid Express matching them as IDs
+router.get('/me', protect, isVendor, getMyProfile);
+router.put('/me', protect, isVendor, updateVendorProfile);
+router.post('/services', protect, isVendor, addService);
+router.delete('/services/:id', protect, isVendor, deleteService);
 
-// POST to add a new vendor
-router.post('/add', addVendor);
+router.get('/', getAllVendors);
+router.get('/:id', getVendorById);
 
 module.exports = router;

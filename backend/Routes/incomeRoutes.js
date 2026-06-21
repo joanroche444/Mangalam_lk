@@ -1,17 +1,12 @@
 const express = require("express");
-const {
-    addIncome,
-    getAllIncome,
-    deleteIncome,
-    downloadIncomeExcel
-} = require("../controllers/incomeContoller");
-//const {protect} = require("../middleware//authMiddleware");
+const { addIncome, getAllIncome, deleteIncome, downloadIncomeExcel } = require("../controllers/incomeContoller");
+const { protect } = require("../middleware/authMiddleware");
 
 const router = express.Router();
 
-router.post("/add", addIncome);
-router.get("/get",getAllIncome);
-router.get("/downloadexcel", downloadIncomeExcel);
-router.delete("/:id",deleteIncome);
+router.post("/add", protect, addIncome);
+router.get("/get", protect, getAllIncome);
+router.get("/downloadexcel", protect, downloadIncomeExcel);
+router.delete("/:id", protect, deleteIncome);
 
 module.exports = router;

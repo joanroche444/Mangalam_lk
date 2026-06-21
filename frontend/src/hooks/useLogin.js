@@ -1,20 +1,21 @@
 import { useState } from "react";
-import { useAuthContext } from './useAuthContext'
+import { useAuthContext } from './useAuthContext';
+import { BASE_URL } from '../utils/apiPaths';
 
 export const useLogin = () => {
-    const [error, setError] = useState(null)
-    const [isLoading, setIsLoading] = useState(null)
-    const { dispatch } = useAuthContext()
+    const [error, setError] = useState(null);
+    const [isLoading, setIsLoading] = useState(false);
+    const { dispatch } = useAuthContext();
 
     const login = async (email, password) => {
-        setIsLoading(true)
-        setError(null)
+        setIsLoading(true);
+        setError(null);
 
         try {
-            const response = await fetch('http://localhost:5000/api/user/login', {  
+            const response = await fetch(`${BASE_URL}/api/user/login`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({email, password})
+                body: JSON.stringify({ email, password })
             });
 
             const json = await response.json();
@@ -32,20 +33,17 @@ export const useLogin = () => {
                 token: json.token
             };
 
-            // Save user to local storage
             localStorage.setItem('user', JSON.stringify(userData));
-
-            // Update auth context
             dispatch({ type: 'LOGIN', payload: userData });
 
-            return { success: true };
+            return { success: true, role: json.role };
         } catch (err) {
             setError(err.message);
             return { success: false, error: err.message };
         } finally {
             setIsLoading(false);
         }
-    }
+    };
 
-    return { login, isLoading, error }
-}
+    return { login, isLoading, error };
+};

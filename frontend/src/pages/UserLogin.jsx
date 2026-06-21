@@ -2,12 +2,13 @@ import { useFormik } from "formik";
 import * as Yup from "yup";
 import { toast } from "react-toastify";
 import { Link, useNavigate } from "react-router-dom";
-import Navbar from "../components/Navbar";
+import { motion } from "framer-motion";
 import { useLogin } from "../hooks/useLogin";
+import logo from "../assets/logoMangalam.png";
 
 const Login = () => {
   const navigate = useNavigate();
-  const { login, error, isLoading } = useLogin(); // Custom hook for login
+  const { login, error, isLoading } = useLogin();
 
   const validationSchema = Yup.object().shape({
     email: Yup.string().email("Invalid email").required("Email is required"),
@@ -15,31 +16,17 @@ const Login = () => {
   });
 
   const formik = useFormik({
-    initialValues: {
-      email: "",
-      password: "",
-    },
+    initialValues: { email: "", password: "" },
     validationSchema,
     onSubmit: async (values, { setSubmitting }) => {
       try {
-        const { success } = await login(values.email, values.password);
-
-        if(success){
-          toast.success("Login successful!", {
-            position: "top-right",
-            autoClose: 5000,
-          });
-          
-          //localStorage.setItem("token", response.data.token);
-          navigate("/"); // Redirect to dashboard after login
+        const { success, role } = await login(values.email, values.password);
+        if (success) {
+          toast.success("Login successful!");
+          navigate(role === "vendor" ? "/vendor-dashboard" : "/dashboard");
         }
-        
-       
-      } catch (error) {
-        toast.error(error.response?.data?.error || "Login failed", {
-          position: "top-right",
-          autoClose: 5000,
-        });
+      } catch (err) {
+        toast.error(err.response?.data?.error || "Login failed");
       } finally {
         setSubmitting(false);
       }
@@ -47,88 +34,154 @@ const Login = () => {
   });
 
   return (
-    <div className="login-container">
-      <Navbar />
-      <div className="container mx-auto px-4 py-40">
-        <form
-          className="max-w-md mx-auto bg-white p-6 rounded-lg shadow-md"
-          onSubmit={formik.handleSubmit}
-        >
-          <div className="mb-6 bg-[#9B5D47] py-2 px-4 rounded-lg shadow-md">
-            <h2 className="text-center text-2xl font-bold text-white">Welcome Back</h2>
-            <p className="text-center text-sm text-white mb-4">Continue Planning Your Perfect Wedding</p>
-          </div>
-
-          <div className="relative z-0 w-full mb-5 group">
-            <input
-              type="email"
-              name="email"
-              id="email"
-              className="block py-2.5 px-0 w-full text-sm text-gray-900 bg-transparent border-0 border-b-2 border-gray-300 appearance-none focus:outline-none focus:ring-0 focus:border-[#9B5D47] peer"
-              placeholder=" "
-              required
-              value={formik.values.email}
-              onChange={formik.handleChange}
-              onBlur={formik.handleBlur}
-            />
-            <label
-              htmlFor="email"
-              className="peer-focus:font-medium absolute text-sm text-gray-500 duration-300 transform -translate-y-6 scale-75 top-3 -z-10 peer-placeholder-shown:scale-100 peer-placeholder-shown:translate-y-0 peer-focus:scale-75 peer-focus:-translate-y-6 text-[#9B5D47]"
-            >
-              Email address
-            </label>
-            {formik.touched.email && formik.errors.email && (
-              <p className="text-red-500 text-sm mt-1">{formik.errors.email}</p>
-            )}
-          </div>
-
-          <div className="relative z-0 w-full mb-5 group">
-            <input
-              type="password"
-              name="password"
-              id="password"
-              className="block py-2.5 px-0 w-full text-sm text-gray-900 bg-transparent border-0 border-b-2 border-gray-300 appearance-none focus:outline-none focus:ring-0 focus:border-[#9B5D47] peer"
-              placeholder=" "
-              required
-              value={formik.values.password}
-              onChange={formik.handleChange}
-              onBlur={formik.handleBlur}
-            />
-            <label
-              htmlFor="password"
-              className="peer-focus:font-medium absolute text-sm text-gray-500 duration-300 transform -translate-y-6 scale-75 top-3 -z-10 peer-placeholder-shown:scale-100 peer-placeholder-shown:translate-y-0 peer-focus:scale-75 peer-focus:-translate-y-6 text-[#9B5D47]"
-            >
-              Password
-            </label>
-            {formik.touched.password && formik.errors.password && (
-              <p className="text-red-500 text-sm mt-1">{formik.errors.password}</p>
-            )}
-          </div>
-
-          <div className="flex items-center justify-between mb-6">
-            
-            <a href="#" className="text-sm text-[#9B5D47] hover:underline">
-              Forgot Password?
-            </a>
-          </div>
-
-          <button
-            type="submit"
-            className="w-full bg-[#9B5D47] text-white font-semibold py-2 px-4 rounded-lg hover:bg-[#7E4835] transition duration-300"
-            disabled={formik.isSubmitting || isLoading}
+    <div className="min-h-screen flex">
+      {/* Left panel */}
+      <motion.div
+        initial={{ opacity: 0, x: -40 }}
+        animate={{ opacity: 1, x: 0 }}
+        transition={{ duration: 0.6, ease: "easeOut" }}
+        className="hidden lg:flex lg:w-1/2 bg-gradient-to-br from-[#8d5347] via-[#b06a5d] to-[#d4857a] flex-col items-center justify-center p-12 relative overflow-hidden"
+      >
+        <div className="absolute inset-0 opacity-10">
+          <div className="absolute top-10 left-10 w-64 h-64 rounded-full bg-white blur-3xl" />
+          <div className="absolute bottom-10 right-10 w-48 h-48 rounded-full bg-white blur-3xl" />
+        </div>
+        <div className="relative z-10 text-center">
+          <motion.img
+            src={logo}
+            alt="Mangalam"
+            className="h-24 mx-auto mb-8 drop-shadow-xl"
+            initial={{ opacity: 0, scale: 0.8 }}
+            animate={{ opacity: 1, scale: 1 }}
+            transition={{ delay: 0.3, duration: 0.5 }}
+          />
+          <motion.h1
+            className="text-4xl font-bold text-white mb-4"
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.4 }}
           >
-            {formik.isSubmitting ? "Signing In..." : "Sign In"}
-          </button>
-          {error && <p className="text-red-500 text-sm mt-2">{error}</p>}
+            Welcome Back
+          </motion.h1>
+          <motion.p
+            className="text-white/80 text-lg max-w-sm mx-auto"
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.5 }}
+          >
+            Continue planning your perfect wedding day with everything in one place.
+          </motion.p>
+        </div>
+      </motion.div>
 
-          <p className="text-center mt-4 text-gray-700">
-            Don't have an account?{" "}
-            <Link to="/signup" className="text-[#9B5D47] font-semibold hover:underline">
-              Create one
-            </Link>
-          </p>
-        </form>
-      </div>
+      {/* Right panel */}
+      <motion.div
+        initial={{ opacity: 0, x: 40 }}
+        animate={{ opacity: 1, x: 0 }}
+        transition={{ duration: 0.6, ease: "easeOut" }}
+        className="flex-1 flex items-center justify-center bg-[#f9efe7] p-8"
+      >
+        <div className="w-full max-w-md">
+          {/* Mobile logo */}
+          <div className="lg:hidden text-center mb-8">
+            <img src={logo} alt="Mangalam" className="h-16 mx-auto" />
+          </div>
+
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.2, duration: 0.5 }}
+            className="bg-white rounded-2xl shadow-xl p-8"
+          >
+            <h2 className="text-2xl font-bold text-[#8d5347] mb-1">Sign In</h2>
+            <p className="text-gray-500 text-sm mb-8">
+              Don't have an account?{" "}
+              <Link to="/signup" className="text-[#b06a5d] font-medium hover:text-[#8d5347] transition-colors">
+                Create one
+              </Link>
+            </p>
+
+            <form onSubmit={formik.handleSubmit} className="space-y-5">
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1.5">
+                  Email address
+                </label>
+                <input
+                  type="email"
+                  name="email"
+                  value={formik.values.email}
+                  onChange={formik.handleChange}
+                  onBlur={formik.handleBlur}
+                  placeholder="you@example.com"
+                  className={`w-full px-4 py-3 rounded-xl border text-sm transition-all outline-none focus:ring-2 focus:ring-[#b06a5d]/30 focus:border-[#b06a5d] ${
+                    formik.touched.email && formik.errors.email
+                      ? "border-red-400 bg-red-50"
+                      : "border-gray-200 bg-gray-50 hover:border-[#b06a5d]/50"
+                  }`}
+                />
+                {formik.touched.email && formik.errors.email && (
+                  <p className="mt-1 text-xs text-red-500">{formik.errors.email}</p>
+                )}
+              </div>
+
+              <div>
+                <div className="flex justify-between items-center mb-1.5">
+                  <label className="block text-sm font-medium text-gray-700">Password</label>
+                  <a href="#" className="text-xs text-[#b06a5d] hover:text-[#8d5347] transition-colors">
+                    Forgot password?
+                  </a>
+                </div>
+                <input
+                  type="password"
+                  name="password"
+                  value={formik.values.password}
+                  onChange={formik.handleChange}
+                  onBlur={formik.handleBlur}
+                  placeholder="••••••••"
+                  className={`w-full px-4 py-3 rounded-xl border text-sm transition-all outline-none focus:ring-2 focus:ring-[#b06a5d]/30 focus:border-[#b06a5d] ${
+                    formik.touched.password && formik.errors.password
+                      ? "border-red-400 bg-red-50"
+                      : "border-gray-200 bg-gray-50 hover:border-[#b06a5d]/50"
+                  }`}
+                />
+                {formik.touched.password && formik.errors.password && (
+                  <p className="mt-1 text-xs text-red-500">{formik.errors.password}</p>
+                )}
+              </div>
+
+              {error && (
+                <motion.p
+                  initial={{ opacity: 0, y: -5 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  className="text-red-500 text-sm bg-red-50 px-4 py-2 rounded-lg"
+                >
+                  {error}
+                </motion.p>
+              )}
+
+              <motion.button
+                type="submit"
+                disabled={formik.isSubmitting || isLoading}
+                whileHover={{ scale: 1.01 }}
+                whileTap={{ scale: 0.99 }}
+                className="w-full bg-[#b06a5d] hover:bg-[#8d5347] text-white font-semibold py-3 px-4 rounded-xl transition-colors duration-200 disabled:opacity-60 disabled:cursor-not-allowed mt-2"
+              >
+                {formik.isSubmitting || isLoading ? (
+                  <span className="flex items-center justify-center gap-2">
+                    <svg className="animate-spin h-4 w-4" fill="none" viewBox="0 0 24 24">
+                      <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+                      <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
+                    </svg>
+                    Signing in…
+                  </span>
+                ) : (
+                  "Sign In"
+                )}
+              </motion.button>
+            </form>
+          </motion.div>
+        </div>
+      </motion.div>
     </div>
   );
 };

@@ -31,7 +31,7 @@ const adminProtect = async (req, res, next) => {
   }
 
   if (!token) {
-    res.status(401).json({ error: 'Not authorized, no token provided' });
+    return res.status(401).json({ error: 'Not authorized, no token provided' });
   }
 };
 

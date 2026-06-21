@@ -1,17 +1,18 @@
 import { useState } from "react";
-import { useAuthContext } from './useAuthContext'
+import { useAuthContext } from './useAuthContext';
+import { BASE_URL } from '../utils/apiPaths';
 
 export const useSignup = () => {
-    const [error, setError] = useState(null)
-    const [isLoading, setIsLoading] = useState(null)
-    const { dispatch } = useAuthContext()
+    const [error, setError] = useState(null);
+    const [isLoading, setIsLoading] = useState(false);
+    const { dispatch } = useAuthContext();
 
     const signup = async (formData) => {
-        setIsLoading(true)
-        setError(null)
+        setIsLoading(true);
+        setError(null);
 
         try {
-            const response = await fetch('http://localhost:5000/api/user/signup', {  
+            const response = await fetch(`${BASE_URL}/api/user/signup`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify(formData)
@@ -28,10 +29,7 @@ export const useSignup = () => {
                 token: json.token
             };
 
-            // Save user to local storage
             localStorage.setItem('user', JSON.stringify(userData));
-
-            // Update auth context
             dispatch({ type: 'LOGIN', payload: userData });
 
             return { success: true };
@@ -41,7 +39,7 @@ export const useSignup = () => {
         } finally {
             setIsLoading(false);
         }
-    }
+    };
 
-    return { signup, isLoading, error }
-}
+    return { signup, isLoading, error };
+};

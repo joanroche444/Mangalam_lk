@@ -2,7 +2,7 @@ const express = require('express');
 
 const router = express.Router();
 
-const { protect, isAddmin, isVendor, isCouple } = require('../middleware/authMiddleware');
+const { protect, isAdmin, isVendor, isCouple } = require('../middleware/authMiddleware');
 
 const {loginUser, signupUser, getUserByID, deleteUser, updateUser, changeEmail} = require('../controllers/userController');
 //login route
